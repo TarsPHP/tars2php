@@ -248,3 +248,24 @@ client part
 		throw $e;
 	}
 ```
+
+## PHP compiler preview
+
+Check that the installed phptars/tars2php includes src/tarsc.php. Start at the tars-tcp-server example root with a verified absolute P5 host executable path. Running `bash tars2php.sh` from scripts also works.
+
+```sh
+export TARSC_EXECUTABLE=/absolute/path/to/tarsc
+cd tars
+php ../src/vendor/phptars/tars2php/src/tars2php.php ./tars.proto.php
+```
+
+- PHP loads trusted configuration files. Relative paths resolve from the working directory. tarsFiles accepts multiple .tars files. Under dstPath, appName/serverName/objName contains classes for structures and tars for input copies. namespacePrefix affects the PHP namespace only.
+- Set withServant to true for a server contract with protocol annotations and output references, or false for a Communicator and TUPAPIWrapper client. The HTTP example uses tarsclient.proto.php. Use separate destinations because both generate the same Servant.php name. Check for stale files after deleting or renaming IDLs. The new generator keeps unrelated files.
+- TARSC_BIN also accepts an absolute path. Unset both variables to select the verified compiler on PATH or in the shared cache. Generation uses PHP CLI. Execution also requires phptars and runtime libraries. For incorrect negative values on Linux arm64 check char signedness. Tests used `-fsigned-char`. Despite the configuration filename, .proto files still use proto2php.php.
+
+
+### Install the IDL compiler
+
+Before generating code, run `sh scripts/install-tarsc.sh` or `.\scripts\install-tarsc.ps1` in Windows PowerShell. The installer verifies the host tool against `tarsc.lock` and shares it through `~/.tars/versions` or `TARSC_CACHE_DIR`. For offline use, pass `--assets DIRECTORY` (PowerShell `-Assets DIRECTORY`) with the matching ZIP.
+
+Standalone `tarsc --php_out=gen Sample.tars` and `tarsc --compat=tars2php --dir=gen Sample.tars` emit a single file per module and IDL. Both share the phptars `TARS_Struct` runtime with Composer. For standalone RPC, load phptars and tars-client, set the servant name in CommunicatorConfig and pass it to EchoProxy. Composer projects retain their configuration and layout.
