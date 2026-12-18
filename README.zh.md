@@ -204,3 +204,24 @@ client部分
 		throw $e;
 	}
 ```
+
+## PHP 统一编译器预览
+
+先确认项目安装的 phptars/tars2php 包含 src/tarsc.php。以下为 tars-tcp-server 示例，从示例根目录执行，替换为校验过的 P5 宿主机程序绝对路径。也可在 scripts 目录继续运行 `bash tars2php.sh`。
+
+```sh
+export TARSC_EXECUTABLE=/absolute/path/to/tarsc
+cd tars
+php ../src/vendor/phptars/tars2php/src/tars2php.php ./tars.proto.php
+```
+
+- 配置由 PHP 加载，只使用可信配置。相对路径按执行目录解析。tarsFiles 可列出多份 .tars，dstPath 下按 appName/serverName/objName 建目录，classes 存放结构体，tars 存放输入副本。namespacePrefix 只加到 PHP 命名空间。
+- withServant 为 true 时生成服务接口，保留协议注解与引用输出参数。为 false 时生成使用 Communicator 和 TUPAPIWrapper 的客户端。HTTP 示例使用 tarsclient.proto.php。两端请使用独立目标目录，同名 Servant.php 会被覆盖。新工具不会清空整个目录，删除或重命名 IDL 后需检查残留文件。
+- 也可单独设置 TARSC_BIN。取消两个变量后使用PATH 或共享缓存中的锁定编译器。生成时需要 PHP CLI，实际调用还需要 phptars 扩展和对应运行库。Linux arm64 若负数解码异常，请检查扩展的 char 符号位，本轮使用 `-fsigned-char`。配置文件名中的 proto 不代表 Protobuf，.proto 文件仍由 proto2php.php 处理。
+
+
+### 安装 IDL 编译器
+
+首次生成代码前执行 `sh scripts/install-tarsc.sh`，Windows PowerShell 执行 `.\scripts\install-tarsc.ps1`。脚本按 `tarsc.lock` 校验并安装当前主机的编译器。各项目共享 `~/.tars/versions` 或 `TARSC_CACHE_DIR`。离线时追加 `--assets 目录`（PowerShell 用 `-Assets 目录`），提供同批 ZIP。
+
+普通 `tarsc --php_out=gen Sample.tars` 和 `tarsc --compat=tars2php --dir=gen Sample.tars` 都按模块输出单文件。两种 CLI 和 Composer 的结构体均继承 phptars 的 `TARS_Struct`。普通模式使用 `EchoServant` 接口和 `EchoProxy` 客户端，需加载 phptars 和 tars-client，并在传入的 CommunicatorConfig 中设置实际服务名。Composer 项目继续使用现有配置和目录结构。
