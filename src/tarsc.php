@@ -3,26 +3,10 @@
 // cross the process boundary. Preserve paths relative to the caller's cwd.
 function runTarsc($config)
 {
-    $scripts = dirname(__DIR__).'/scripts/';
-    $cmd = DIRECTORY_SEPARATOR === '\\'
-        ? array('powershell.exe', '-NoProfile', '-NonInteractive', '-File', $scripts.'install-tarsc.ps1', '-Resolve')
-        : array('sh', $scripts.'install-tarsc.sh', '--resolve');
-    if (PHP_VERSION_ID < 70400) $cmd = implode(' ', array_map('escapeshellarg', $cmd));
-    $proc = proc_open($cmd, array(STDIN, array('pipe', 'w'), STDERR), $pipes);
-    if (!is_resource($proc)) throw new RuntimeException('Cannot start tarsc resolver');
-    $tool = rtrim(stream_get_contents($pipes[1]));
-    fclose($pipes[1]);
-    if (proc_close($proc) !== 0) throw new RuntimeException('Cannot resolve locked tarsc');
-    if (!preg_match('~^(?:/|[A-Za-z]:[\\\\/])~', $tool) || !is_file($tool) || !is_executable($tool)) {
-        throw new InvalidArgumentException('Expected absolute path to executable tarsc');
-    }
-    if (getenv('TARSC_BIN') && realpath(getenv('TARSC_BIN')) !== realpath($tool)) {
-        throw new InvalidArgumentException('Conflicting TARSC_EXECUTABLE and TARSC_BIN');
-    }
     if (empty($config['tarsFiles']) || !is_array($config['tarsFiles'])) {
         throw new InvalidArgumentException('Expected non-empty tarsFiles array');
     }
-    $args = array($tool, '--compat=tars2php', '--composer');
+    $args = array('--compat=tars2php', '--composer');
     foreach (array('appName', 'serverName', 'objName', 'namespacePrefix') as $key) {
         $value = isset($config[$key]) ? $config[$key] : '';
         if ($key === 'namespacePrefix' && $value === '') {
@@ -42,6 +26,24 @@ function runTarsc($config)
         }
         $args[] = $file;
     }
+
+    $scripts = dirname(__DIR__).'/scripts/';
+    $cmd = DIRECTORY_SEPARATOR === '\\'
+        ? array('powershell.exe', '-NoProfile', '-NonInteractive', '-File', $scripts.'install-tarsc.ps1', '-Ensure')
+        : array('sh', $scripts.'install-tarsc.sh', '--ensure');
+    if (PHP_VERSION_ID < 70400) $cmd = implode(' ', array_map('escapeshellarg', $cmd));
+    $proc = proc_open($cmd, array(STDIN, array('pipe', 'w'), STDERR), $pipes);
+    if (!is_resource($proc)) throw new RuntimeException('Cannot start tarsc resolver');
+    $tool = rtrim(stream_get_contents($pipes[1]));
+    fclose($pipes[1]);
+    if (proc_close($proc) !== 0) throw new RuntimeException('Cannot resolve locked tarsc');
+    if (!preg_match('~^(?:/|[A-Za-z]:[\\\\/])~', $tool) || !is_file($tool) || !is_executable($tool)) {
+        throw new InvalidArgumentException('Expected absolute path to executable tarsc');
+    }
+    if (getenv('TARSC_BIN') && realpath(getenv('TARSC_BIN')) !== realpath($tool)) {
+        throw new InvalidArgumentException('Conflicting TARSC_EXECUTABLE and TARSC_BIN');
+    }
+    array_unshift($args, $tool);
     if (PHP_VERSION_ID < 70400) {
         $args = implode(' ', array_map('escapeshellarg', $args));
     }

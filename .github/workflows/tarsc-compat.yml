@@ -21,7 +21,6 @@ jobs:
       - name: Verify compatibility
         shell: bash
         run: |
-          sh scripts/install-tarsc.sh
           cd tests
           bash -e tars2php.sh
           find client server -name '*.php' -print0 | xargs -0 -n1 php -l

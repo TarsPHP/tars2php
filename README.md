@@ -266,6 +266,6 @@ php ../src/vendor/phptars/tars2php/src/tars2php.php ./tars.proto.php
 
 ### Install the IDL compiler
 
-Before generating code, run `sh scripts/install-tarsc.sh` or `.\scripts\install-tarsc.ps1` in Windows PowerShell. The installer verifies the host tool against `tarsc.lock` and shares it through `~/.tars/versions` or `TARSC_CACHE_DIR`. For offline use, pass `--assets DIRECTORY` (PowerShell `-Assets DIRECTORY`) with the matching ZIP.
+The build or generator installs the locked host compiler on demand. Set `TARSC_AUTO_INSTALL=0` to require an existing copy or `TARSC_OFFLINE=1` to prevent downloads. To install manually, run `sh scripts/install-tarsc.sh` or `.\scripts\install-tarsc.ps1` in Windows PowerShell. The installer verifies the host tool against `tarsc.lock` and shares it through `~/.tars/versions` or `TARSC_CACHE_DIR`. For offline use, pass `--assets DIRECTORY` (PowerShell `-Assets DIRECTORY`) with the matching ZIP.
 
 Standalone `tarsc --php_out=gen Sample.tars` and `tarsc --compat=tars2php --dir=gen Sample.tars` emit a single file per module and IDL. Both share the phptars `TARS_Struct` runtime with Composer. For standalone RPC, load phptars and tars-client, set the servant name in CommunicatorConfig and pass it to EchoProxy. Composer projects retain their configuration and layout.
